@@ -48,6 +48,8 @@ jobs:
               intel:
                 blacksmith: [blacksmith-4vcpu-ubuntu-2404]
                 github: [ubuntu-latest]
+              riscv:
+                github: [ubuntu-24.04-riscv]
           - name: Windows
             matrix: windows
             runs-on:
@@ -104,6 +106,8 @@ jobs:
             matrix: arm
           - name: Intel
             matrix: intel
+          - name: RISC-V
+            matrix: riscv
         environment:
           - name: Blacksmith
             matrix: blacksmith
@@ -157,6 +161,30 @@ jobs:
               matrix: rocky
             arch:
               matrix: arm
+          - os:
+              matrix: macos
+            arch:
+              matrix: riscv
+          - os:
+              matrix: windows
+            arch:
+              matrix: riscv
+          - os:
+              matrix: debian
+            arch:
+              matrix: riscv
+          - os:
+              matrix: rocky
+            arch:
+              matrix: riscv
+          - arch:
+              matrix: riscv
+            environment:
+              matrix: blacksmith
+          - arch:
+              matrix: riscv
+            environment:
+              matrix: chia
 
     steps:
       - uses: actions/checkout@v7

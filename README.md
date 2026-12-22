@@ -51,7 +51,7 @@ Add/Remove labels when PR's conflict status changes.
 
 ### setup-python
 
-Wrapper around actions/setup-python that also supports ARM64 Mac and ARM64 Linux.
+Wrapper around actions/setup-python that also supports ARM64 Mac, ARM64 Linux, and Linux riscv64.
 
 ### sign/windows
 

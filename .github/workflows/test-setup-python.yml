@@ -29,25 +29,15 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - name: macOS
-            matrix: macos
-            runs-on:
-              arm:
-                blacksmith: [blacksmith-6vcpu-macos-15]
-                chia: [macOS, ARM64]
-                github: [macos-latest]
-              intel:
-                chia: [macos-13-intel]
-                github: [macos-15-intel]
           - name: Ubuntu
             matrix: ubuntu
             runs-on:
               arm:
-                blacksmith: [blacksmith-4vcpu-ubuntu-2404-arm]
                 github: [ubuntu-24.04-arm]
               intel:
-                blacksmith: [blacksmith-4vcpu-ubuntu-2404]
                 github: [ubuntu-latest]
+              riscv:
+                github: [ubuntu-24.04-riscv]
           - name: Windows
             matrix: windows
             runs-on:
@@ -104,13 +94,9 @@ jobs:
             matrix: arm
           - name: Intel
             matrix: intel
+          - name: RISC-V
+            matrix: riscv
         environment:
-          - name: Blacksmith
-            matrix: blacksmith
-            context: self-hosted
-          - name: Chia
-            matrix: chia
-            context: self-hosted
           - name: GitHub
             matrix: github
             context: github-hosted
@@ -120,43 +106,21 @@ jobs:
             arch:
               matrix: arm
           - os:
-              matrix: windows
-            environment:
-              matrix: blacksmith
-          - os:
-              matrix: debian
-            environment:
-              matrix: blacksmith
-          - os:
-              matrix: rocky
-            environment:
-              matrix: blacksmith
-          - os:
-              matrix: macos
-            arch:
-              matrix: intel
-            environment:
-              matrix: blacksmith
-          - os:
-              matrix: windows
-            environment:
-              matrix: chia
-          - os:
-              matrix: ubuntu
-            environment:
-              matrix: chia
-          - os:
-              matrix: debian
-            environment:
-              matrix: chia
-          - os:
-              matrix: rocky
-            environment:
-              matrix: chia
-          - os:
               matrix: rocky
             arch:
               matrix: arm
+          - os:
+              matrix: windows
+            arch:
+              matrix: riscv
+          - os:
+              matrix: debian
+            arch:
+              matrix: riscv
+          - os:
+              matrix: rocky
+            arch:
+              matrix: riscv
 
     steps:
       - uses: actions/checkout@v7

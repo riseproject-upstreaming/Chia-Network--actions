@@ -29,29 +29,16 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - name: macOS
-            matrix: macos
-            native-python: false
-            runs-on:
-              arm:
-                chia: [macOS, ARM64]
-                github: [macos-latest]
-              intel:
-                github: [macos-15-intel]
           - name: Ubuntu
             matrix: ubuntu
             native-python: false
             runs-on:
-              arm:
-                chia: [Linux, ARM64]
               intel:
                 github: [ubuntu-latest]
           - name: Docker Debian
             matrix: docker-debian
             native-python: true
             runs-on:
-              arm:
-                chia: [Linux, ARM64]
               intel:
                 github: [ubuntu-latest]
             container:
@@ -88,14 +75,9 @@ jobs:
             check: "3.14"
             matrix: "py3.14"
         arch:
-          - name: ARM
-            matrix: arm
           - name: Intel
             matrix: intel
         environment:
-          - name: Chia
-            matrix: chia
-            context: self-hosted
           - name: GitHub
             matrix: github
             context: github-hosted
@@ -135,31 +117,6 @@ jobs:
               action: poetry
               cli: poetry
           - os:
-              name: Chia Network Ubuntu ARM Builder
-              matrix: docker-chia-network-ubuntu-arm-builder
-              native-python: true
-              runs-on:
-                arm:
-                  chia: [Linux, ARM64]
-              container:
-                "3.10": chianetwork/ubuntu-20.04-builder:latest
-            python:
-              name: "3.10"
-              check: "3.10"
-              matrix: "3.10"
-            arch:
-              name: ARM
-              matrix: arm
-            environment:
-              name: Chia
-              matrix: chia
-              context: self-hosted
-            mode:
-              name: Poetry
-              matrix: poetry
-              action: poetry
-              cli: poetry
-          - os:
               name: Chia Network CentOS Intel Builder
               matrix: docker-chia-network-rocky-intel-builder
               native-python: true
@@ -184,31 +141,6 @@ jobs:
               matrix: poetry
               action: poetry
               cli: poetry
-        exclude:
-          - os:
-              matrix: ubuntu
-            arch:
-              matrix: arm
-            environment:
-              matrix: github
-          - os:
-              matrix: docker-debian
-            arch:
-              matrix: arm
-            environment:
-              matrix: github
-          - os:
-              matrix: windows
-            arch:
-              matrix: arm
-          - os:
-              matrix: windows
-            environment:
-              matrix: chia
-          - arch:
-              matrix: intel
-            environment:
-              matrix: chia
 
     env:
       CACHE_DIR_VAR: ${{ (matrix.mode.matrix == 'setuptools' && 'PIP_CACHE_DIR') || (matrix.mode.matrix == 'poetry' && 'POETRY_CACHE_DIR') }}

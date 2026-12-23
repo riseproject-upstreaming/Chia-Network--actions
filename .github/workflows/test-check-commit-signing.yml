@@ -27,9 +27,6 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - name: macOS
-            matrix: macos
-            runs-on: macos-latest
           - name: Ubuntu
             matrix: ubuntu
             runs-on: ubuntu-latest

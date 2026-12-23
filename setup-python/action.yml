@@ -1,8 +1,9 @@
 name: "Setup Python"
 description: "Set up a specific version of Python and add the command-line tools to the PATH."
 # Inputs match the upstream setup-python action.
-# GitHub-hosted and Blacksmith runners use upstream actions/setup-python. Other self-hosted
-# runners and containers build Python with pyenv, which doesn't support `cache` or `architecture`.
+# GitHub-hosted, Blacksmith, and Linux riscv64 runners use upstream actions/setup-python.
+# Other self-hosted runners and containers build Python with pyenv, which doesn't support
+# `cache`, `architecture`, `mirror`, or `mirror-token`.
 inputs:
   python-version:
     description: "Version range or exact version of a Python version to use, using SemVer's version range syntax."
@@ -18,6 +19,12 @@ inputs:
     description: Used to pull python distributions from actions/python-versions. Since there's a default, this is typically not supplied by the user.
     required: false
     default: ${{ github.token }}
+  mirror:
+    description: "Base URL for downloading Python distributions (only applies to CPython). Defaults to the RISE python-versions mirror on Linux riscv64, and actions/python-versions elsewhere."
+    required: false
+  mirror-token:
+    description: "Token used to authenticate requests to the host named in 'mirror'."
+    required: false
   cache-dependency-path:
     required: false
     description: "Used to specify the path to dependency files. Supports wildcards or a list of file names for caching multiple dependencies."
@@ -75,34 +82,65 @@ runs:
       run: |
         echo "version-string=${SELECTED_PYTHON_VERSION}" | tee -a "${GITHUB_OUTPUT}"
 
-    - name: Detect if running in a container
+    - name: Detect environment
       id: detect-container
       shell: bash
+      env:
+        INPUT_MIRROR: ${{ inputs.mirror }}
       run: |
         echo "Checking for container environment..."
         echo "SCRIPT: PATH is $PATH"
-        if grep -qa 'docker\|containerd\|kubepods' /proc/1/cgroup || [ -f /.dockerenv ] || [ -f /run/.containerenv ]; then
+        IN_CONTAINER=false
+        if grep -qa 'docker\|containerd\|kubepods' /proc/1/cgroup 2>/dev/null || [ -f /.dockerenv ] || [ -f /run/.containerenv ]; then
           echo "Detected container environment."
-          echo "in_container=true" >> "$GITHUB_OUTPUT"
+          IN_CONTAINER=true
         else
           echo "Not running in container."
-          echo "in_container=false" >> "$GITHUB_OUTPUT"
         fi
+
+        IS_RISCV64=false
+        if [ "$(uname -s)" = "Linux" ] && [ "$(uname -m)" = "riscv64" ]; then
+          IS_RISCV64=true
+        fi
+
+        # RISE ubuntu-24.04-riscv runners run in Kubernetes pods with /opt/hostedtoolcache/Python
+        # pre-populated. Distinguish them from `container:` jobs, where GitHub mounts the tool
+        # cache at /__t.
+        RISCV64_UPSTREAM=false
+        if [ "${IS_RISCV64}" = "true" ] && { [ "${IN_CONTAINER}" = "false" ] || { [ -n "${RUNNER_TOOL_CACHE:-}" ] && [ "${RUNNER_TOOL_CACHE}" != "/__t" ] && [ -d "${RUNNER_TOOL_CACHE}/Python" ]; }; }; then
+          RISCV64_UPSTREAM=true
+        fi
+
+        RESOLVED_MIRROR="${INPUT_MIRROR}"
+        if [ -z "${RESOLVED_MIRROR}" ] && [ "${IS_RISCV64}" = "true" ]; then
+          RESOLVED_MIRROR="https://raw.githubusercontent.com/riseproject-dev/python-versions/main"
+        fi
+
+        {
+          echo "in_container=${IN_CONTAINER}"
+          echo "is_riscv64=${IS_RISCV64}"
+          echo "riscv64_upstream=${RISCV64_UPSTREAM}"
+          echo "mirror=${RESOLVED_MIRROR}"
+        } >> "$GITHUB_OUTPUT"
 
     - name: Call upstream setup-python action
       uses: actions/setup-python@v7
       # Requires native m1 runner software, not x64 running via arch flags.
       # Blacksmith runners report as self-hosted but use GitHub's runner images, so the
       # upstream action works there and avoids building Python from source with pyenv.
-      if: (runner.environment == 'github-hosted' || startsWith(runner.name, 'blacksmith-')) && inputs.force-pyenv == 'false' && steps.detect-container.outputs.in_container == 'false'
+      # Linux riscv64 runners (such as RISE ubuntu-24.04-riscv pods with a hosted tool cache)
+      # also use upstream actions/setup-python with the RISE python-versions mirror.
+      if: (((runner.environment == 'github-hosted' || startsWith(runner.name, 'blacksmith-')) && steps.detect-container.outputs.in_container == 'false') || steps.detect-container.outputs.riscv64_upstream == 'true') && inputs.force-pyenv == 'false'
       id: upstream
-      # On Blacksmith, fall back to pyenv below if upstream has no build of the requested version.
-      continue-on-error: ${{ startsWith(runner.name, 'blacksmith-') && runner.os != 'Windows' }}
+      # On Blacksmith and Linux riscv64, fall back to pyenv below if upstream has no build of the requested version.
+      continue-on-error: ${{ (startsWith(runner.name, 'blacksmith-') || steps.detect-container.outputs.is_riscv64 == 'true') && runner.os != 'Windows' }}
       with:
         python-version: ${{ steps.select.outputs.version-string }}
         architecture: ${{ inputs.architecture }}
         cache: ${{ inputs.cache }}
         token: ${{ inputs.token }}
+        mirror: ${{ steps.detect-container.outputs.mirror }}
+        mirror-token: ${{ inputs.mirror-token }}
         cache-dependency-path: ${{ inputs.cache-dependency-path }}
 
     - name: Setup Python with pyenv

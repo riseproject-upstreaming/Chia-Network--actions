@@ -2,10 +2,11 @@
 
 Wrapper around actions/setup-python that also supports runners where the upstream action doesn't work.
 
-- GitHub-hosted and Blacksmith runners use upstream actions/setup-python.
-  On Blacksmith, the action falls back to pyenv if upstream has no build of the requested version.
+- GitHub-hosted, Blacksmith, and Linux riscv64 runners (including `ubuntu-24.04-riscv`) use upstream actions/setup-python.
+  On Linux riscv64, `mirror` defaults to `https://raw.githubusercontent.com/riseproject-dev/python-versions/main` unless overridden.
+  On Blacksmith and Linux riscv64, the action falls back to pyenv if upstream has no build of the requested version.
 - Other self-hosted runners and container jobs build Python with [pyenv](https://github.com/pyenv/pyenv).
-  The `cache` and `architecture` inputs are ignored there.
+  The `cache`, `architecture`, `mirror`, and `mirror-token` inputs are ignored there.
   pyenv is fetched from its `master` branch; set `pyenv-ref` to a tag or commit to pin it.
 - `force-pyenv: true` uses pyenv everywhere.
 
